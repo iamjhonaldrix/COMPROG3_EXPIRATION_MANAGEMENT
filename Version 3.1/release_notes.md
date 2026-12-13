@@ -1,59 +1,54 @@
-# Changelog
+# ZeroWaste Changelog
 
-# Changes from Version 3.0
-------------------------
-* "Verification Details" renamed to "Account Verification".
-* Phone numbers are validated with a retry loop and saved in one format.
-* Super Admin role expanded (admin accounts, system dashboard, changelogs).
-* Admin accounts are created only by the Super Admin (fixed default accounts
-  are seeded on first run).
-* Customers and Store Owners are logged in automatically after registering.
-* Products now have a unit (kg, g, L, mL, piece, pack, ...). The price is set
-  PER UNIT and the quantity is the available stock in that unit.
-* Decimal quantities are allowed only for weight and volume units.
-* Store Owners can edit their own products.
-* Changelog system (changelogs.json) records important activities.
-* Passwords are hashed (legacy plain-text passwords are upgraded at login).
-* Corrupted JSON files are backed up before being recreated.
-* Clearer, more detailed messages for every output.
+## Version 3.2 - December 14, 2026
 
+### Added
+- Confirm Password at registration and when replacing a default password.
+- Category-based product IDs (FP, DA, MT, FZ, PK, CN, DN, OT). Existing `P0001` IDs are kept.
+- Monthly and yearly purchase reports. Store Owners see their own store; Admins and the Super Admin see all stores.
+- Separate "Update phone number" and "Verification documents" menu options.
+- Document status, upload date, file name and missing requirements.
 
-## Version 3.1 — 2026-11-02
-- Added a system changelog for recording user activity.
-- Added product units and support for decimal quantities.
-- Improved account verification and phone-number validation.
+### Changed
+- The program opens at the login screen and offers account creation.
+- An approved store that uploads or replaces a required document returns to Pending until an Admin reviews it.
+- Default `admin` and `superadmin` passwords must be changed at first login.
+- Mobile numbers must start with `09`, `639` or `+639`.
+- Clearer headers, menus and spacing. Admin logout no longer says the application is exiting.
+- Records and uploaded documents are stored in the `data` folder.
 
-# Version 3.1 - Release Date: November 2, 2026
-- Added Features
-- Added a system dashboard for viewing system statistics.
-- Added Admin account management for the Super Admin.
-- Added product editing for Store Owners.
-- Added product removal for Admins.
-- Added product units such as kg, g, L, mL, piece, pack, and bottle.
-- Added decimal quantity support for weight and volume units.
-- Added Store Owner application resubmission.
-- Added product search filters for area, product name, and category.
-- Added Store Pickup and Same-Day Express as fulfillment options.
+### Fixed
+- An unreadable data file now stops the program instead of being replaced with default records.
+- Saving writes a temporary file first, to avoid half-written data files.
+- Very large expiration values no longer crash the program (limit: 3650 days).
+- Quantities and prices that round to zero are rejected.
 
-# Improvements
-- Expanded Super Admin permissions to include Admin management, system monitoring, and changelog viewing.
-- Renamed "Verification Details" to "Account Verification".
-- Improved phone number validation with retry prompts and consistent formatting.
-- Customers and Store Owners are now logged in automatically after registration.
-- Improved product quantity handling and validation.
-- Improved purchase request validation and stock checking during confirmation.
-- Improved store verification by checking required documents before approval.
-- Added support for upgrading legacy plain text passwords after successful login.
-- Improved system messages to make outputs clearer and more informative.
+## Version 3.1 - November 2, 2026
 
-# Security and Data Handling
-- Added password hashing using PBKDF2 with SHA256.
-- Added account activation checks during login.
-- Added automatic backups of corrupted JSON files before restoring default data.
-- Added default unit handling for older product records without a unit.
+### Added
+- Modular architecture: `core`, `features`, `services` and `main.py`.
+- System dashboard and Admin account management for the Super Admin.
+- Activity changelog.
+- Product editing for Store Owners and product removal for Admins.
+- Product units, with decimal quantities for weight and volume units. Prices are per unit.
+- Store application resubmission.
+- Product search by area, name and category.
+- Store Pickup and Same-Day Express options.
 
-# Notes
+### Improved
+- "Verification Details" renamed to "Account Verification".
+- Phone number validation with retry prompts and one saved format.
+- Automatic login after registration.
+- Stock checking during purchase confirmation.
+- Required documents are checked before store approval.
+- Clearer system messages.
 
-* Product prices are stored per unit.
-* Product stock is not reserved when a customer submits a purchase request. Stock is deducted only after the Store Owner  confirms the request.
-*  Same-Day Express is arranged directly with the Store Owner. The system does not provide delivery tracking.
+### Security and data handling
+- Password hashing with PBKDF2-SHA256; plain-text passwords are upgraded at login.
+- Deactivated accounts cannot log in.
+- Backups of corrupted JSON files.
+- Default unit for older product records.
+
+## Notes
+- Stock is not reserved by a purchase request. It is deducted when the Store Owner confirms.
+- Same-Day Express is arranged with the Store Owner. There is no delivery tracking.

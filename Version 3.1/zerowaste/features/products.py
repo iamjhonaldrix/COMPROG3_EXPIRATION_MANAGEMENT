@@ -21,6 +21,7 @@ from services.validation import (
     prompt_unit,
     quantity_rule,
 )
+from core.config import CATEGORY_PREFIXES, DEFAULT_UNIT, MAX_EXPIRY_DAYS
 
 
 # ============================================================ PRODUCT LISTING AND EXPIRATION ============================================================
@@ -91,7 +92,7 @@ def post_product(user: Record, state: AppState) -> None:
         return
 
     valid, category = choose_category()
-    if not valid:
+    if not valid or category is None:
         return
 
     unit = prompt_unit()
@@ -100,7 +101,7 @@ def post_product(user: Record, state: AppState) -> None:
         return
 
     price = read_number(f"Original price per {unit} (PHP): ", float)
-    if price is None or price <= 0:
+    if price is None or round(price, 2) <= 0:
         show_error(f"Enter a price greater than 0 for one {unit}, such as 100 or 49.50.")
         return
 
@@ -110,8 +111,8 @@ def post_product(user: Record, state: AppState) -> None:
         return
 
     days = read_number("Days until expiration (0 = expires today): ", int)
-    if days is None or days < 0:
-        show_error("Enter the days until expiration as a whole number of 0 or more.")
+    if days is None or not 0 <= days <= MAX_EXPIRY_DAYS:
+        show_error(f"Enter the days until expiration as a whole number from 0 to {MAX_EXPIRY_DAYS}.")
         return
 
     expiration_date = (date.today() + timedelta(days=days)).strftime("%Y-%m-%d")
@@ -129,7 +130,7 @@ def post_product(user: Record, state: AppState) -> None:
         return
 
     product = {
-        "product_id": next_id(state.products, "product_id", "P"),
+        "product_id": next_id(state.products, "product_id", CATEGORY_PREFIXES[category]),
         "store_id": store["store_id"],
         "name": name,
         "category": category,
@@ -220,7 +221,7 @@ def edit_product(user: Record, state: AppState) -> None:
 
         elif choice == "3":
             price = read_number(f"New original price per {unit} (PHP): ", float)
-            if price is None or price <= 0:
+            if price is None or round(price, 2) <= 0:
                 show_error("Enter a price greater than 0.")
                 continue
             product["original_price"] = round(price, 2)
@@ -235,8 +236,8 @@ def edit_product(user: Record, state: AppState) -> None:
 
         elif choice == "5":
             days = read_number("New days until expiration (0 = today): ", int)
-            if days is None or days < 0:
-                show_error("Enter a whole number of 0 or more.")
+            if days is None or not 0 <= days <= MAX_EXPIRY_DAYS:
+                show_error(f"Enter a whole number from 0 to {MAX_EXPIRY_DAYS}.")
                 continue
             product["expiration_date"] = (date.today() + timedelta(days=days)).strftime("%Y-%m-%d")
 

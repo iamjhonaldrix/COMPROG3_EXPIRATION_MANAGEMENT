@@ -4,7 +4,7 @@ Checks, in order:
   2. Imports       - every module imports, so no circular or broken imports.
   3. Names         - no function uses a name that is not defined or imported.
   4. Layers        - core -> services -> features -> main (no upward imports).
-  5. Smoke test    - runs the real app in a temporary folder with scripted input (login, register, logout, exit) and confirms it exits cleanly.
+  5. Smoke test    - runs the real app on a temporary data folder with scripted input and confirms it exits cleanly.
 """
 
 import ast
@@ -18,6 +18,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 LAYERS = {"core": 0, "services": 1, "features": 2}  # main.py is layer 3
+SKIPPED_FOLDERS = ("__pycache__", "Storage", "data")
 
 failures = []
 
@@ -35,7 +36,7 @@ def report(name: str, problems: list) -> None:
 def python_files() -> list:
     found = []
     for folder, dirs, files in os.walk(ROOT):
-        dirs[:] = [d for d in dirs if d not in ("__pycache__", "Storage")]
+        dirs[:] = [d for d in dirs if d not in SKIPPED_FOLDERS]
         for file in files:
             if file.endswith(".py") and file != os.path.basename(__file__):
                 found.append(os.path.join(folder, file))
@@ -75,7 +76,7 @@ def check_imports(files: list) -> list:
             continue
         try:
             importlib.import_module(name)
-        except Exception as error:  
+        except Exception as error:
             problems.append(f"{name}: {type(error).__name__}: {error}")
     return problems
 
@@ -133,21 +134,41 @@ def check_layers(files: list) -> list:
 
 # ------------------------------------------------------------- 5. smoke test
 
+# Each script starts at the login screen and ends with "0" (exit).
 SMOKE_SCRIPTS = {
-    "admin login and logout": ["1", "admin", "admin", "0", "0"],
-    "super admin menus": ["1", "superadmin", "superadmin", "1", "3", "4", "", "0", "0"],
+    "admin first login and logout": ["admin", "admin", "newpass1", "newpass1", "0", "0"],
+    "super admin menus": [
+        "superadmin", "superadmin", "newpass1", "newpass1", "1", "3", "4", "", "0", "0",
+    ],
     "customer register, browse, logout": [
-        "2", "1", "smoke_customer", "secret1", "09171234567", "Manila",
+        "", "y", "1", "smoke_customer", "secret1", "secret1", "09171234567", "Manila",
         "1", "", "", "0", "0", "0",
     ],
-    "bad input is rejected": ["9", "1", "nobody", "wrongpass", "0"],
+    "customer phone and documents": [
+        "", "y", "1", "smoke_three", "secret1", "secret1", "09171234567", "Manila",
+        "4", "09179999999", "5", "0", "0", "0",
+    ],
+    "store owner documents": [
+        "", "y", "2", "smoke_store", "secret1", "secret1", "09171234567", "Manila",
+        "Smoke Store", "5", "09179999999", "6", "9", "0", "0", "0",
+    ],
+    "password mismatch is retried": [
+        "", "y", "1", "smoke_two", "secret1", "wrong99", "secret1", "secret1",
+        "09171234567", "Manila", "0", "0",
+    ],
+    "bad input is rejected": ["nobody", "n", "admin", "wrongpass", "0"],
 }
 
 
 def run_smoke(inputs: list) -> list:
     problems = []
     with tempfile.TemporaryDirectory() as workdir:
-        env = dict(os.environ, PYTHONPATH=ROOT, PYTHONDONTWRITEBYTECODE="1")
+        env = dict(
+            os.environ,
+            PYTHONPATH=ROOT,
+            PYTHONDONTWRITEBYTECODE="1",
+            ZEROWASTE_DATA_DIR=workdir,  # keeps the test away from real records
+        )
         try:
             result = subprocess.run(
                 [sys.executable, os.path.join(ROOT, "main.py")],

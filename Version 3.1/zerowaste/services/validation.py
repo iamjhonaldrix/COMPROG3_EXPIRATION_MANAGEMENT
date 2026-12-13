@@ -62,7 +62,7 @@ def parse_quantity(text: str, unit: str) -> Optional[Any]:
         return None
 
     if unit_allows_decimals(unit):
-        return round(value, 3)
+        return round(value, 3) or None  # reject amounts that round to zero
 
     if value != int(value):
         return None

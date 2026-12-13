@@ -17,10 +17,13 @@ from core.config import (
 from services.documents import organize_verification_documents
 from core.models import AppState, Records
 from services.security import new_staff_account, normalize_staff_accounts
-from core.ui import show_error, show_info
 
 
 # ============================================================ JSON STORAGE ============================================================
+
+class DataFileError(Exception):
+    """A saved data file exists but cannot be read."""
+
 
 class JSONStorage:
     """Loads and saves the application's JSON collections."""
@@ -38,8 +41,11 @@ class JSONStorage:
 
     @staticmethod
     def save(filename: str, records: Any) -> None:
-        with open(filename, "w", encoding="utf-8") as file:
+        # Write a temporary file first, so a crash cannot leave a half-written file.
+        temporary = f"{filename}.tmp"
+        with open(temporary, "w", encoding="utf-8") as file:
             json.dump(records, file, indent=4, ensure_ascii=False)
+        os.replace(temporary, filename)
 
     @staticmethod
     def _default_records(filename: str) -> Records:
@@ -51,15 +57,15 @@ class JSONStorage:
         return []
 
     @staticmethod
-    def _backup_corrupted(filename: str) -> None:
-        """Keep a copy of an unreadable file before it is replaced."""
+    def _backup_corrupted(filename: str) -> str:
+        """Keep a copy of an unreadable file. Returns a note for the user."""
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         backup = f"{filename}.corrupt_{stamp}.bak"
         try:
             shutil.copy2(filename, backup)
-            show_info(f"{filename} could not be read. A backup was saved as {backup}.")
+            return f"A copy was saved as {backup}."
         except OSError:
-            show_error(f"{filename} could not be read and no backup could be made.")
+            return "No backup copy could be made."
 
     @classmethod
     def load(cls, filename: str) -> Records:
@@ -77,11 +83,13 @@ class JSONStorage:
 
             return records
 
-        except (json.JSONDecodeError, ValueError, OSError):
-            cls._backup_corrupted(filename)
-            records = cls._default_records(filename)
-            cls.save(filename, records)
-            return records
+        except (ValueError, OSError) as error:
+            # Never overwrite a file we could not read.
+            note = cls._backup_corrupted(filename)
+            raise DataFileError(
+                f"{os.path.abspath(filename)} could not be read. {note} "
+                "Fix or restore the file, then start the program again."
+            ) from error
 
     @classmethod
     def load_state(cls) -> AppState:

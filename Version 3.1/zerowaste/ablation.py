@@ -8,7 +8,7 @@ import tempfile
 #Dependency check
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-SKIP_FILES = {"__init__.py", "check.py", "ablate.py"}
+SKIP_FILES = {"__init__.py", "check.py", "ablation.py"}
 IGNORE = shutil.ignore_patterns("__pycache__", "Storage", "*.json", "*.bak")
 
 
