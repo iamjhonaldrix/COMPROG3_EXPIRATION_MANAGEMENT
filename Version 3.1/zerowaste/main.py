@@ -20,11 +20,12 @@ from core.ui import show_error, show_info, show_success, show_login_screen
 
 def open_data_folder() -> bool:
     """Work inside the data folder. Stop if old records have not been moved there."""
+    users_filename = os.path.basename(USERS_FILE)
 
-    if not os.path.isfile(os.path.join(DATA_DIR, USERS_FILE)) and not os.environ.get("ZEROWASTE_DATA_DIR"):
+    if not os.path.isfile(os.path.join(DATA_DIR, users_filename)) and not os.environ.get("ZEROWASTE_DATA_DIR"):
         parent = os.path.dirname(APP_DIR)
         for folder in (os.getcwd(), APP_DIR, parent, os.path.dirname(parent)):
-            if os.path.isfile(os.path.join(folder, USERS_FILE)):
+            if os.path.isfile(os.path.join(folder, users_filename)):
                 show_error(
                     f"Saved records were found in {folder}. Move the .json files and the "
                     f"Storage folder into {DATA_DIR}, then start again."

@@ -6,9 +6,8 @@ import re
 from pathlib import Path
 
 # ============================================================ CONFIGURATION ============================================================
-
-<<<<<<< HEAD
-DATA_DIR = Path("data")
+APP_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = Path(os.environ.get("ZEROWASTE_DATA_DIR") or (APP_DIR / "data")).resolve()
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 # To add a new role, update: Configuration, AppState, JSONStorage, user_dashboard.
@@ -21,25 +20,6 @@ PRODUCTS_FILE = DATA_DIR / "products.json"
 PURCHASES_FILE = DATA_DIR / "purchases.json"
 REPORTS_FILE = DATA_DIR / "reports.json"
 CHANGELOG_FILE = DATA_DIR / "changelogs.json"
-=======
-# When adding a new role, update the related configuration,
-# AppState, JSONStorage, and dashboard logic.
-
-# Set the main application directory and data directory.
-# ZEROWASTE_DATA_DIR allows check.py to use temporary test data.
-APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.environ.get("ZEROWASTE_DATA_DIR") or os.path.join(APP_DIR, "data")
-
-# JSON files used to store application records.
-SUPER_ADMIN_FILE = "super_admin.json"
-ADMIN_FILE = "admins.json"
-USERS_FILE = "users.json"
-STORES_FILE = "stores.json"
-PRODUCTS_FILE = "products.json"
-PURCHASES_FILE = "purchases.json"
-REPORTS_FILE = "reports.json"
-CHANGELOG_FILE = "changelogs.json"
->>>>>>> 888075b55bea219456949a5678de41e1a25b9c2b
 
 # Directories for uploaded verification documents.
 STORAGE_DIR = "Storage"

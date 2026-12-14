@@ -1,4 +1,3 @@
-
 """Load, save, and manage the application's JSON data."""
 
 import json
@@ -19,8 +18,9 @@ from core.config import (
     SUPER_ADMIN_FILE,
     USERS_FILE,
 )
-from services.documents import organize_verification_documents
 from core.models import AppState, Records
+from core.ui import show_error, show_info
+from services.documents import organize_verification_documents
 from services.security import new_staff_account, normalize_staff_accounts
 
 
@@ -47,13 +47,21 @@ class JSONStorage:
 
     @staticmethod
     def save(filename: str | os.PathLike[str], records: Any) -> None:
+        """Write JSON records to a temporary file, then atomically replace the target."""
         target = Path(filename)
         target.parent.mkdir(parents=True, exist_ok=True)
-        with open(target, "w", encoding="utf-8") as file:
-            json.dump(records, file, indent=4, ensure_ascii=False)
+        temporary = target.with_name(f"{target.name}.tmp")
 
-        # Replace the original file after the temporary file is written.
-        os.replace(temporary, filename)
+        try:
+            with open(temporary, "w", encoding="utf-8") as file:
+                json.dump(records, file, indent=4, ensure_ascii=False)
+                file.flush()
+                os.fsync(file.fileno())
+            os.replace(temporary, target)
+        except Exception:
+            if temporary.exists():
+                temporary.unlink(missing_ok=True)
+            raise
 
     @staticmethod
     def _default_records(filename: str | os.PathLike[str]) -> Records:
@@ -128,7 +136,6 @@ class JSONStorage:
     @classmethod
     def save_state(cls, state: AppState) -> None:
         """Save every application collection to its corresponding JSON file."""
-
         for attribute, filename in cls.FILES.items():
             cls.save(filename, getattr(state, attribute))
 
