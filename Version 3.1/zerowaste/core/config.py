@@ -1,19 +1,22 @@
 import os
 import re
-
+from pathlib import Path
 
 # ============================================================ CONFIGURATION ============================================================
 
+DATA_DIR = Path("data")
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
 # To add a new role, update: Configuration, AppState, JSONStorage, user_dashboard.
 
-SUPER_ADMIN_FILE = "super_admin.json"
-ADMIN_FILE = "admins.json"
-USERS_FILE = "users.json"
-STORES_FILE = "stores.json"
-PRODUCTS_FILE = "products.json"
-PURCHASES_FILE = "purchases.json"
-REPORTS_FILE = "reports.json"
-CHANGELOG_FILE = "changelogs.json"
+SUPER_ADMIN_FILE = DATA_DIR / "super_admin.json"
+ADMIN_FILE = DATA_DIR / "admins.json"
+USERS_FILE = DATA_DIR / "users.json"
+STORES_FILE = DATA_DIR / "stores.json"
+PRODUCTS_FILE = DATA_DIR / "products.json"
+PURCHASES_FILE = DATA_DIR / "purchases.json"
+REPORTS_FILE = DATA_DIR / "reports.json"
+CHANGELOG_FILE = DATA_DIR / "changelogs.json"
 
 STORAGE_DIR = "Storage"
 CUSTOMER_DIR = os.path.join(STORAGE_DIR, "Customer")

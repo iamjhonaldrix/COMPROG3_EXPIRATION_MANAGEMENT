@@ -1,0 +1,11 @@
+[
+    {
+        "log_id": "LOG0001",
+        "user_id": "U0001",
+        "username": "adlrix",
+        "role": "Customer",
+        "action": "REGISTER",
+        "description": "Registered a new Customer account",
+        "date_created": "2026-12-14 11:35:10"
+    }
+]

@@ -2,11 +2,13 @@ import json
 import os
 import shutil
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from core.config import (
     ADMIN_FILE,
     CHANGELOG_FILE,
+    DATA_DIR,
     PRODUCTS_FILE,
     PURCHASES_FILE,
     REPORTS_FILE,
@@ -37,39 +39,44 @@ class JSONStorage:
     }
 
     @staticmethod
-    def save(filename: str, records: Any) -> None:
-        with open(filename, "w", encoding="utf-8") as file:
+    def save(filename: str | os.PathLike[str], records: Any) -> None:
+        target = Path(filename)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with open(target, "w", encoding="utf-8") as file:
             json.dump(records, file, indent=4, ensure_ascii=False)
 
     @staticmethod
-    def _default_records(filename: str) -> Records:
+    def _default_records(filename: str | os.PathLike[str]) -> Records:
         """Fixed default accounts are seeded for the staff files only."""
-        if filename == SUPER_ADMIN_FILE:
+        path = Path(filename)
+        if path == Path(SUPER_ADMIN_FILE):
             return [new_staff_account("SA0001", "superadmin", "superadmin", "Super Admin")]
-        if filename == ADMIN_FILE:
+        if path == Path(ADMIN_FILE):
             return [new_staff_account("A0001", "admin", "admin", "Admin")]
         return []
 
     @staticmethod
-    def _backup_corrupted(filename: str) -> None:
+    def _backup_corrupted(filename: str | os.PathLike[str]) -> None:
         """Keep a copy of an unreadable file before it is replaced."""
+        source = Path(filename)
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        backup = f"{filename}.corrupt_{stamp}.bak"
+        backup = source.with_name(f"{source.name}.corrupt_{stamp}.bak")
         try:
-            shutil.copy2(filename, backup)
-            show_info(f"{filename} could not be read. A backup was saved as {backup}.")
+            shutil.copy2(source, backup)
+            show_info(f"{source} could not be read. A backup was saved as {backup}.")
         except OSError:
-            show_error(f"{filename} could not be read and no backup could be made.")
+            show_error(f"{source} could not be read and no backup could be made.")
 
     @classmethod
-    def load(cls, filename: str) -> Records:
-        if not os.path.exists(filename):
-            records = cls._default_records(filename)
-            cls.save(filename, records)
+    def load(cls, filename: str | os.PathLike[str]) -> Records:
+        target = Path(filename)
+        if not target.exists():
+            records = cls._default_records(target)
+            cls.save(target, records)
             return records
 
         try:
-            with open(filename, "r", encoding="utf-8") as file:
+            with open(target, "r", encoding="utf-8") as file:
                 records = json.load(file)
 
             if not isinstance(records, list):
@@ -78,13 +85,14 @@ class JSONStorage:
             return records
 
         except (json.JSONDecodeError, ValueError, OSError):
-            cls._backup_corrupted(filename)
-            records = cls._default_records(filename)
-            cls.save(filename, records)
+            cls._backup_corrupted(target)
+            records = cls._default_records(target)
+            cls.save(target, records)
             return records
 
     @classmethod
     def load_state(cls) -> AppState:
+        Path(DATA_DIR).mkdir(parents=True, exist_ok=True)
         state = AppState(
             users=cls.load(USERS_FILE),
             admins=cls.load(ADMIN_FILE),
