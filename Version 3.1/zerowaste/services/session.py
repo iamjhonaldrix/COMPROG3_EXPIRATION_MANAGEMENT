@@ -1,16 +1,11 @@
 import json
 import os
 
-# Path to the session file. It is built from this file's location, so it always
-# ends up in the project root (next to main.py), no matter which folder the
-# program is launched from.
-#   abspath(__file__)  -> full path of this file (services/session.py)
-#   first dirname      -> the services/ folder
-#   second dirname     -> the project root
-SESSION_FILE = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-    "session.json",
-)
+from core.config import DATA_DIR
+
+# The session file lives in the data folder, so check.py tests never touch
+# a real login and Git ignores it.
+SESSION_FILE = os.path.join(DATA_DIR, "session.json")
 
 
 def save_session(username: str) -> None:

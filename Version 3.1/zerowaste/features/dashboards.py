@@ -1,3 +1,10 @@
+"""
+Handle the dashboard menus for each account role.
+
+Each role sees only the options that match its responsibilities.
+The selected menu option is connected to the matching function.
+"""
+
 from features.verification import update_phone, verification_menu
 from services.changelog import view_changelogs
 from core.helpers import get_owner_store
@@ -19,7 +26,7 @@ from core.ui import show_error, show_header, show_info
 # ============================================================ ROLE DASHBOARDS ============================================================
 
 def choose(options: list) -> str:
-    """Print a numbered menu and return the choice."""
+    """Print a numbered menu with a logout option and return the choice."""
     print()
     for number, label in enumerate(options, start=1):
         print(f"{number}. {label}")
@@ -27,7 +34,13 @@ def choose(options: list) -> str:
     return input("\nChoice: ").strip()
 
 
-def user_dashboard(user: Record, state: AppState) -> None:
+def user_dashboard(user: Record, state: AppState) -> str:
+    """
+    Show the menu for the logged-in user until they leave.
+
+    Returns "exit" to close the app and stay logged in, or "logout".
+    """
+
     while True:
         role = user["role"]
         show_header(f"{role.upper()} MENU")
@@ -36,6 +49,7 @@ def user_dashboard(user: Record, state: AppState) -> None:
             f"Trust: {user.get('trust_score', 0)}"
         )
 
+        # Build the menu again each time so status changes appear right away.
         if role == "Super Admin":
             options = ["System dashboard", "Manage admin accounts", "View users and stores", "View changelog",
                        "Purchase reports"]
@@ -46,89 +60,41 @@ def user_dashboard(user: Record, state: AppState) -> None:
             store = get_owner_store(user, state.stores)
             if not store:
                 show_error("Store application not found.")
-                return
+                return "logout"
 
             print(f"Store: {store['store_name']} | Approval: {store['status']}")
             options = ["Post product", "View my products", "Edit a product", "Review purchase requests",
                        "Update phone number", "Verification documents", "Purchase reports"]
+            # Only a rejected application can be resubmitted.
             if store.get("status") == "Rejected":
-                show_info(
-                    f"Application feedback: {store.get('rejection_reason', 'No reason provided.')}"
-                )
-            print(
-                "1. Post product\n"
-                "2. View my products\n"
-                "3. Edit a product\n"
-                "4. Review purchase requests\n"
-                "5. Account verification\n"
-                + ("6. Resubmit store application\n" if store.get("status") == "Rejected" else "")
-                + "7. Exit (stay logged in)\n"
-                "0. Logout"
-            )
-            choice = input("Choice: ").strip()
-
-            if choice == "1":
-                post_product(user, state)
-            elif choice == "2":
-                view_my_products(user, state)
-            elif choice == "3":
-                edit_product(user, state)
-            elif choice == "4":
-                review_purchase_requests(user, state)
-            elif choice == "5":
-                verification_menu(user, state)
-            elif choice == "6" and store.get("status") == "Rejected":
-                resubmit_store_application(user, state)
-            elif choice == "7":
-                return "exit"
-            elif choice == "0":
-                show_info("You have been logged out.")
-                return "logout"
-            else:
-                max_choice = 6 if store.get("status") == "Rejected" else 5
-                show_error(f"Invalid choice. Enter a number from 0 to {max_choice}.")
-
+                show_info(f"Application feedback: {store.get('rejection_reason', 'No reason provided.')}")
+                options.append("Resubmit store application")
         elif role == "Customer":
-            print(
-                "1. Browse and request products\n"
-                "2. View purchases/receipts\n"
-                "3. Report product\n"
-                "4. Account verification\n"
-                "5. Exit (stay logged in)\n"
-                "0. Logout"
-            )
-            choice = input("Choice: ").strip()
-
-            if choice == "1":
-                browse_products(user, state)
-            elif choice == "2":
-                view_my_purchases(user, state.purchases)
-            elif choice == "3":
-                create_report(user, state)
-            elif choice == "4":
-                verification_menu(user, state)
-            elif choice == "5":
-                return "exit"
-            elif choice == "0":
-                show_info("You have been logged out.")
-                return 
-            else:
-                show_error("Invalid choice. Enter a number from 0 to 4.")
-
+            options = ["Browse and request products", "View purchases/receipts", "Report product",
+                       "Update phone number", "Verification documents"]
         else:
             show_error("Unrecognized account role.")
-            return
+            return "logout"
+
+        # Customers and Store Owners can close the app and stay logged in.
+        if role in ("Customer", "Store Owner"):
+            options.append("Exit (stay logged in)")
 
         choice = choose(options)
 
+        # Zero logs out and returns to the login screen.
         if choice == "0":
             show_info("You have been logged out.")
-            return
+            return "logout"
         if not choice.isdigit() or not 1 <= int(choice) <= len(options):
             show_error(f"Invalid choice. Enter a number from 0 to {len(options)}.")
             continue
 
         selected = options[int(choice) - 1]
+        if selected == "Exit (stay logged in)":
+            return "exit"
+
+        # Match each menu label to the function it runs.
         actions = {
             "System dashboard": lambda: system_dashboard(state),
             "Manage admin accounts": lambda: manage_admin_accounts(user, state),

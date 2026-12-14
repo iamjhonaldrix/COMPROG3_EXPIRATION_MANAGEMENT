@@ -1,3 +1,11 @@
+"""
+Handle store applications, product reports, and listing removal.
+
+Admins review store applications and customer reports.
+Store Owners can resubmit a rejected application.
+Customers can report a product listing.
+"""
+
 from services.changelog import log_activity
 from core.config import STORE_REQUIRED_DOCUMENTS
 from services.documents import missing_store_documents, verification_upload_status
@@ -10,6 +18,8 @@ from core.ui import show_error, show_header, show_info, show_success
 # ============================================================ ADMIN APPROVAL AND REPORTS ============================================================
 
 def admin_panel(user: Record, state: AppState) -> None:
+    """Let an Admin approve, reject, or skip a pending store application."""
+
     pending = [s for s in state.stores if s.get("status") == "Pending"]
 
     if not pending:
@@ -25,11 +35,13 @@ def admin_panel(user: Record, state: AppState) -> None:
 
         print(f"{number}. {store['store_id']} | {store['store_name']} | Owner: {owner_name} | Area: {store['area']}")
 
+        # Show the upload status of every required document.
         statuses = [
             f"{label}: {verification_upload_status(documents.get(key))}"
             for key, label in STORE_REQUIRED_DOCUMENTS
         ]
 
+        # Older accounts may still have a single business document.
         if documents.get("business_document"):
             statuses.append(
                 "Legacy Business Document: "
@@ -67,6 +79,7 @@ def admin_panel(user: Record, state: AppState) -> None:
     print("1. Approve\n2. Reject\n3. Leave Pending / Return")
     decision = input("Decision: ").strip()
 
+    # A store can be approved only when all required documents are available.
     if decision == "1":
         missing_documents = missing_store_documents(owner)
         if missing_documents:
@@ -88,6 +101,7 @@ def admin_panel(user: Record, state: AppState) -> None:
         save_state(state)
         log_activity(state, user, "APPROVE_STORE", f"Approved store {store['store_name']} ({store['store_id']})")
         show_success(f"{store['store_name']} was approved and can now post products.")
+    # A rejection needs a reason so the owner knows what to fix.
     elif decision == "2":
         reason = input("Reason for rejection: ").strip()
         if not reason:
@@ -114,11 +128,14 @@ def admin_panel(user: Record, state: AppState) -> None:
 
 
 def resubmit_store_application(user: Record, state: AppState) -> None:
+    """Send a rejected store application back for review."""
+
     store = get_owner_store(user, state.stores)
     if not store or store.get("status") != "Rejected":
         show_error("Only a rejected store application can be resubmitted.")
         return
 
+    # All required documents must be available before resubmitting.
     missing_documents = missing_store_documents(user)
     if missing_documents:
         show_error(
@@ -147,6 +164,8 @@ def resubmit_store_application(user: Record, state: AppState) -> None:
 
 
 def create_report(user: Record, state: AppState) -> None:
+    """Let a Customer report a product listing."""
+
     if not state.products:
         show_info("There are no products to report yet.")
         return
@@ -163,6 +182,7 @@ def create_report(user: Record, state: AppState) -> None:
         show_error("Report reason cannot be empty.")
         return
 
+    # next_id() keeps report IDs unique.
     report = {
         "report_id": next_id(state.reports, "report_id", "REP"),
         "reporter_id": user["user_id"],
@@ -180,6 +200,8 @@ def create_report(user: Record, state: AppState) -> None:
 
 
 def review_reports(user: Record, state: AppState) -> None:
+    """Let an Admin confirm or dismiss each pending report."""
+
     pending = [r for r in state.reports if r.get("status") == "Pending"]
 
     if not pending:
@@ -190,6 +212,7 @@ def review_reports(user: Record, state: AppState) -> None:
         print(f"\n{report['report_id']} | Product: {report['product_id']} | Reason: {report['reason']}")
         choice = input("Confirm report? (y/n, Enter to skip): ").strip().lower()
 
+        # Any other answer leaves the report pending.
         if choice not in ("y", "n"):
             continue
 
@@ -200,6 +223,7 @@ def review_reports(user: Record, state: AppState) -> None:
             store = find_record(state.stores, "store_id", report["store_id"])
             product = find_record(state.products, "product_id", report["product_id"])
 
+            # A confirmed report lowers the store's trust score and removes the listing.
             if store:
                 store["trust_score"] = store.get("trust_score", 0) - 1
             if product:
@@ -216,12 +240,15 @@ def review_reports(user: Record, state: AppState) -> None:
 
 
 def remove_product(user: Record, state: AppState) -> None:
+    """Let an Admin remove a product listing and record the reason."""
+
     product_id = input("Product ID to remove: ").strip().upper()
     product = find_record(state.products, "product_id", product_id)
 
     if not product:
         show_error(f"No product with ID '{product_id}' was found.")
         return
+    # Removed listings are kept in the records, not deleted.
     if product.get("status") == "Removed":
         show_info("That listing is already removed.")
         return

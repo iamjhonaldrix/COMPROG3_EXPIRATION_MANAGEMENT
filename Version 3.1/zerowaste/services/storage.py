@@ -1,3 +1,6 @@
+
+"""Load, save, and manage the application's JSON data."""
+
 import json
 import os
 import shutil
@@ -22,12 +25,13 @@ from services.security import new_staff_account, normalize_staff_accounts
 # ============================================================ JSON STORAGE ============================================================
 
 class DataFileError(Exception):
-    """A saved data file exists but cannot be read."""
+    """Raised when an existing application data file cannot be read."""
 
 
 class JSONStorage:
-    """Loads and saves the application's JSON collections."""
+    """Provide methods for loading and saving application JSON records."""
 
+    # Map AppState attributes to their corresponding JSON filenames.
     FILES = {
         "users": USERS_FILE,
         "admins": ADMIN_FILE,
@@ -41,34 +45,65 @@ class JSONStorage:
 
     @staticmethod
     def save(filename: str, records: Any) -> None:
-        # Write a temporary file first, so a crash cannot leave a half-written file.
+        """Save records using a temporary file before replacing the original."""
+
+        # Write to a temporary file to reduce the risk of incomplete JSON data.
         temporary = f"{filename}.tmp"
+
         with open(temporary, "w", encoding="utf-8") as file:
             json.dump(records, file, indent=4, ensure_ascii=False)
+
+        # Replace the original file after the temporary file is written.
         os.replace(temporary, filename)
 
     @staticmethod
     def _default_records(filename: str) -> Records:
-        """Fixed default accounts are seeded for the staff files only."""
+        """Create default staff accounts when their data files are missing."""
+
+        # Seed the default Super Admin account.
         if filename == SUPER_ADMIN_FILE:
-            return [new_staff_account("SA0001", "superadmin", "superadmin", "Super Admin")]
+            return [
+                new_staff_account(
+                    "SA0001",
+                    "superadmin",
+                    "superadmin",
+                    "Super Admin"
+                )
+            ]
+
+        # Seed the default Admin account.
         if filename == ADMIN_FILE:
-            return [new_staff_account("A0001", "admin", "admin", "Admin")]
+            return [
+                new_staff_account(
+                    "A0001",
+                    "admin",
+                    "admin",
+                    "Admin"
+                )
+            ]
+
+        # Other data collections start empty.
         return []
 
     @staticmethod
     def _backup_corrupted(filename: str) -> str:
-        """Keep a copy of an unreadable file. Returns a note for the user."""
+        """Create a backup of an unreadable data file."""
+
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         backup = f"{filename}.corrupt_{stamp}.bak"
+
         try:
             shutil.copy2(filename, backup)
             return f"A copy was saved as {backup}."
+
         except OSError:
             return "No backup copy could be made."
 
     @classmethod
     def load(cls, filename: str) -> Records:
+        """Load a JSON collection or create it when the file is missing."""
+
+        # Create the file with default records if it does not exist.
         if not os.path.exists(filename):
             records = cls._default_records(filename)
             cls.save(filename, records)
@@ -78,14 +113,16 @@ class JSONStorage:
             with open(filename, "r", encoding="utf-8") as file:
                 records = json.load(file)
 
+            # Application collections must be stored as JSON lists.
             if not isinstance(records, list):
                 raise ValueError("Expected a JSON list.")
 
             return records
 
         except (ValueError, OSError) as error:
-            # Never overwrite a file we could not read.
+            # Preserve the original file instead of replacing unreadable data.
             note = cls._backup_corrupted(filename)
+
             raise DataFileError(
                 f"{os.path.abspath(filename)} could not be read. {note} "
                 "Fix or restore the file, then start the program again."
@@ -93,6 +130,9 @@ class JSONStorage:
 
     @classmethod
     def load_state(cls) -> AppState:
+        """Load all application records and prepare the initial app state."""
+
+        # Load each JSON collection into the AppState object.
         state = AppState(
             users=cls.load(USERS_FILE),
             admins=cls.load(ADMIN_FILE),
@@ -104,9 +144,11 @@ class JSONStorage:
             changelogs=cls.load(CHANGELOG_FILE),
         )
 
+        # Organize older document files and update legacy staff records.
         changed = organize_verification_documents(state.users)
         changed = normalize_staff_accounts(state) or changed
 
+        # Save the state if any records were updated.
         if changed:
             cls.save_state(state)
 
@@ -114,9 +156,12 @@ class JSONStorage:
 
     @classmethod
     def save_state(cls, state: AppState) -> None:
+        """Save every application collection to its corresponding JSON file."""
+
         for attribute, filename in cls.FILES.items():
             cls.save(filename, getattr(state, attribute))
 
 
 def save_state(state: AppState) -> None:
+    """Save all application records through JSONStorage."""
     JSONStorage.save_state(state)

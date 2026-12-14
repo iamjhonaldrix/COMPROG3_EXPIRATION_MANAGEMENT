@@ -1,3 +1,6 @@
+
+"""Record and display important activities performed in the system."""
+
 from core.config import CHANGELOG_FILE
 from core.helpers import next_id, timestamp
 from core.models import AppState, Record
@@ -7,10 +10,22 @@ from core.ui import show_error, show_header, show_info
 
 # ============================================================ CHANGELOG ============================================================
 
-def log_activity(state: AppState, user: Record, action: str, description: str) -> None:
-    """Record an important activity. Never pass passwords or document contents."""
-    actor_id = user.get("user_id") or user.get("admin_id") or user.get("username", "")
+def log_activity(
+    state: AppState,
+    user: Record,
+    action: str,
+    description: str
+) -> None:
+    """Save an activity record without storing passwords or document contents."""
 
+    # Use the available account identifier as the activity's actor ID.
+    actor_id = (
+        user.get("user_id")
+        or user.get("admin_id")
+        or user.get("username", "")
+    )
+
+    # Create and append a new changelog entry.
     state.changelogs.append(
         {
             "log_id": next_id(state.changelogs, "log_id", "LOG"),
@@ -22,17 +37,24 @@ def log_activity(state: AppState, user: Record, action: str, description: str) -
             "date_created": timestamp(),
         }
     )
+
+    # Save the updated changelog collection.
     JSONStorage.save(CHANGELOG_FILE, state.changelogs)
 
 
 def view_changelogs(state: AppState) -> None:
+    """Display recent or all recorded system activities."""
     show_header("SYSTEM CHANGELOG")
 
     if not state.changelogs:
         show_info("No activities have been recorded yet.")
         return
 
-    raw = input("How many recent entries to show? (Enter for 20, 'all' for everything): ").strip().lower()
+    # Ask how many recent entries the user wants to display.
+    raw = input(
+        "How many recent entries to show? "
+        "(Enter for 20, 'all' for everything): "
+    ).strip().lower()
 
     if raw == "all":
         entries = state.changelogs
@@ -44,9 +66,15 @@ def view_changelogs(state: AppState) -> None:
         show_error("Enter a positive number or 'all'.")
         return
 
+    # Display the newest activities first.
     for entry in reversed(entries):
         print(
-            f"{entry['log_id']} | {entry['date_created']} | {entry['username']} "
-            f"({entry['role']}) | {entry['action']} | {entry['description']}"
+            f"{entry['log_id']} | {entry['date_created']} | "
+            f"{entry['username']} ({entry['role']}) | "
+            f"{entry['action']} | {entry['description']}"
         )
-    print(f"\nShowing {len(entries)} of {len(state.changelogs)} entries (newest first).")
+
+    print(
+        f"\nShowing {len(entries)} of "
+        f"{len(state.changelogs)} entries (newest first)."
+    )
