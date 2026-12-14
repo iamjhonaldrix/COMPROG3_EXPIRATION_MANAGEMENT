@@ -6,13 +6,17 @@ Store Owners can resubmit a rejected application.
 Customers can report a product listing.
 """
 
+from typing import Optional
+
 from services.changelog import log_activity
-from core.config import STORE_REQUIRED_DOCUMENTS
+from core.config import DEFAULT_UNIT, STORE_REQUIRED_DOCUMENTS
 from services.documents import missing_store_documents, verification_upload_status
 from core.helpers import find_record, get_owner_store, next_id, read_number, timestamp
-from core.models import AppState, Record
+from core.models import AppState, Record, Records
+from features.products import expiry_guard
 from services.storage import save_state
 from core.ui import show_error, show_header, show_info, show_success
+from services.validation import format_quantity
 
 
 # ============================================================ ADMIN APPROVAL AND REPORTS ============================================================
@@ -163,18 +167,47 @@ def resubmit_store_application(user: Record, state: AppState) -> None:
     show_success(f"{store['store_name']} was resubmitted and is pending admin review.")
 
 
+def choose_listed_product(state: AppState, products: Records, title: str, prompt: str) -> Optional[Record]:
+    """Show the products and return the one chosen by ID, or None."""
+
+    show_header(title)
+    for product in products:
+        store = find_record(state.stores, "store_id", product.get("store_id"))
+        quantity = format_quantity(product.get("quantity", 0), product.get("unit", DEFAULT_UNIT))
+        print(
+            f"{product['product_id']} | {product['name']} | "
+            f"Store: {store['store_name'] if store else 'Unknown'} | "
+            f"Stock: {quantity} | Expires: {product.get('expiration_date')} | {product.get('status')}"
+        )
+
+    product_id = input(f"\n{prompt} (Enter to cancel): ").strip().upper()
+    if not product_id:
+        return None
+
+    # Only a product from the list above can be chosen.
+    product = find_record(products, "product_id", product_id)
+    if not product:
+        show_error(f"'{product_id}' is not in the list above.")
+    return product
+
+
 def create_report(user: Record, state: AppState) -> None:
     """Let a Customer report a product listing."""
 
-    if not state.products:
+    expiry_guard(state)
+
+    # Customers can report any listing from an approved store that is not removed.
+    approved = {s.get("store_id") for s in state.stores if s.get("status") == "Approved"}
+    products = [
+        p for p in state.products
+        if p.get("status") != "Removed" and p.get("store_id") in approved
+    ]
+    if not products:
         show_info("There are no products to report yet.")
         return
 
-    product_id = input("Product ID to report: ").strip().upper()
-    product = find_record(state.products, "product_id", product_id)
-
+    product = choose_listed_product(state, products, "REPORT A PRODUCT", "Product ID to report")
     if not product:
-        show_error(f"No product with ID '{product_id}' was found.")
         return
 
     reason = input("Reason for report: ").strip()
@@ -242,16 +275,18 @@ def review_reports(user: Record, state: AppState) -> None:
 def remove_product(user: Record, state: AppState) -> None:
     """Let an Admin remove a product listing and record the reason."""
 
-    product_id = input("Product ID to remove: ").strip().upper()
-    product = find_record(state.products, "product_id", product_id)
+    expiry_guard(state)
 
-    if not product:
-        show_error(f"No product with ID '{product_id}' was found.")
-        return
     # Removed listings are kept in the records, not deleted.
-    if product.get("status") == "Removed":
-        show_info("That listing is already removed.")
+    products = [p for p in state.products if p.get("status") != "Removed"]
+    if not products:
+        show_info("There are no product listings to remove.")
         return
+
+    product = choose_listed_product(state, products, "REMOVE A PRODUCT LISTING", "Product ID to remove")
+    if not product:
+        return
+    product_id = product["product_id"]
 
     reason = input("Reason for removal: ").strip()
     if not reason:
