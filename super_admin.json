@@ -1,0 +1,10 @@
+[
+    {
+        "admin_id": "SA0001",
+        "username": "superadmin",
+        "password": "pbkdf2$dab507587b8715272e0117c76eed6fba$c600574f2ac5b00a5b15bc59e8577307aa1e9bb85c813786a29cf21db6db0d62",
+        "role": "Super Admin",
+        "active": true,
+        "date_created": "2026-12-14 11:18:51"
+    }
+]

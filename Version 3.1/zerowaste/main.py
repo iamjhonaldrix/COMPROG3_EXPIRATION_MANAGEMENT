@@ -1,10 +1,12 @@
+import os
+
+from core.config import APP_DIR, DATA_DIR, USERS_FILE
 from features.accounts import login_user, register_user, user_from_username
 from features.auth_flow import run_session
 from features.products import expiry_guard
 from services.storage import JSONStorage, save_state
 from services.session import load_session, clear_session
-from core.ui import show_info, show_success, show_login_screen
-
+from core.ui import show_error, show_info, show_success, show_login_screen
 
 
 def open_data_folder() -> bool:
@@ -24,17 +26,10 @@ def open_data_folder() -> bool:
     return True
 
 
-def offer_registration(state) -> None:
-    if input("\nCreate a new account? (y/n): ").strip().lower() != "y":
+def main() -> None:
+    if not open_data_folder():
         return
 
-    user = register_user(state)
-    if user:
-        show_info("You are now logged in. No need to log in again.")
-        user_dashboard(user, state)
-
-
-def main() -> None:
     state = JSONStorage.load_state()
     expiry_guard(state)
 
@@ -49,7 +44,7 @@ def main() -> None:
                     show_success("All data saved. Exiting the application now.")
                     return
             else:
-                clear_session()
+                clear_session()  # deleted or deactivated account
 
         # 2. No session: the login screen is shown immediately.
         while True:
@@ -61,6 +56,11 @@ def main() -> None:
             if not username:
                 continue
 
+            # Exit is checked first, before any login is attempted
+            if username == "0":
+                show_success("All data saved. Exiting the application now.")
+                break
+
             if username == "1":
                 user = register_user(state)
                 if user:
@@ -68,10 +68,6 @@ def main() -> None:
             else:
                 user = login_user(state, username)
 
-            if username.lower() == "0":
-                show_success("All data saved. Exiting the application now.")
-                break
-                        
             if user and run_session(user, state):
                 show_success("All data saved. Exiting the application now.")
                 break

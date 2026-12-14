@@ -1,0 +1,15 @@
+[
+    {
+        "user_id": "U0001",
+        "username": "aldri",
+        "password": "pbkdf2$38664f89a0f0632be6c53d14ea87956b$a2dd7c8ab6c9a2500f1d4071831dd3edbf6e5b103f6a096902fd42544bdd2dd6",
+        "role": "Store Owner",
+        "phone": "09123456789",
+        "area": "BULACAN",
+        "status": "Pending",
+        "active": true,
+        "trust_score": 0,
+        "date_created": "2026-12-14 11:19:24",
+        "verification_docs": {}
+    }
+]

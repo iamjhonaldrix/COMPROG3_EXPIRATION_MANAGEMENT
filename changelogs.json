@@ -1,0 +1,11 @@
+[
+    {
+        "log_id": "LOG0001",
+        "user_id": "U0001",
+        "username": "aldri",
+        "role": "Store Owner",
+        "action": "REGISTER",
+        "description": "Registered a new Store Owner account",
+        "date_created": "2026-12-14 11:19:24"
+    }
+]
