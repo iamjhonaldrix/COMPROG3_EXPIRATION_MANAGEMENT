@@ -31,7 +31,7 @@ def prompt_phone() -> Optional[str]:
 
     while True:
         raw = input(
-            "Phone number (e.g. 09171234567, 0 to cancel): "
+            "Phone number (e.g. 09XXXXXXXXX, +639XXXXXXXXX, and 639XXXXXXXXX, 0 to cancel): "
         ).strip()
 
         # Allow users to cancel the phone number input.
