@@ -127,6 +127,7 @@ def review_purchase_requests(user: Record, state: AppState) -> None:
             if customer:
                 customer["trust_score"] = customer.get("trust_score", 0) + 1
             store["trust_score"] = store.get("trust_score", 0) + 1
+            user["trust_score"] = store["trust_score"]
 
             save_state(state)
             log_activity(state, user, "CONFIRM_PURCHASE", f"Confirmed {purchase['purchase_id']} for {purchase['product_name']}")

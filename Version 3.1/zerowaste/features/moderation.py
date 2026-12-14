@@ -259,6 +259,9 @@ def review_reports(user: Record, state: AppState) -> None:
             # A confirmed report lowers the store's trust score and removes the listing.
             if store:
                 store["trust_score"] = store.get("trust_score", 0) - 1
+                owner = find_record(state.users, "user_id", store.get("owner_id"))
+                if owner:
+                    owner["trust_score"] = store["trust_score"]
             if product:
                 product["status"] = "Removed"
                 product["last_updated"] = timestamp()
