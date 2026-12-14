@@ -3,3 +3,9 @@ __pycache__/
 .venv/
 venv/
 Storage/
+
+# Login session (per-user, never commit)
+session.json
+
+# VS Code Code Runner leftover
+tempCodeRunnerFile.py

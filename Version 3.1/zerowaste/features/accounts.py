@@ -100,7 +100,7 @@ def register_user(state: AppState) -> Optional[Record]:
     if any(a.get("username", "").lower() == username.lower() for a in all_accounts(state)):
         show_error(f"The username '{username}' is already taken. Please choose another one.")
         return None
-
+    
     password = input("Password: ").strip()
     if len(password) < MIN_PASSWORD_LENGTH:
         show_error(f"Password must be at least {MIN_PASSWORD_LENGTH} characters long.")
@@ -162,23 +162,46 @@ def register_user(state: AppState) -> Optional[Record]:
     log_activity(state, user, "REGISTER", f"Registered a new {role} account")
     return user
 
+# ============================================================ HELPER FOR USER SESSION  ============================================================
 
-def login_user(state: AppState) -> Optional[Record]:
-    show_header("LOGIN")
-    username = input("Username: ").strip()
+def _login_accounts(state: AppState):
+    return (
+        [(a, "Super Admin") for a in state.super_admins]
+        + [(a, "Admin") for a in state.admins]
+        + [(a, None) for a in state.users]
+    )
+
+
+def _to_session_user(account: Record, staff_role: Optional[str]) -> Record:
+    if staff_role:
+        user = dict(account)
+        user["role"] = account.get("role", staff_role)
+        user["status"] = "Approved"
+        user.setdefault("trust_score", 0)
+        return user
+    return account
+
+
+def user_from_username(state: AppState, username: str) -> Optional[Record]:
+    """Used for auto-login. No password check, since the session already proved it."""
+    for account, staff_role in _login_accounts(state):
+        if account.get("username", "").lower() == username.lower():
+            if not account.get("active", True):
+                return None  # deactivated since last login
+            return _to_session_user(account, staff_role)
+    return None
+
+def login_user(state: AppState, username: Optional[str] = None) -> Optional[Record]:
+    if username is None:
+        show_header("LOGIN")
+        username = input("Username: ").strip()
     password = input("Password: ").strip()
 
     if not username or not password:
         show_error("Both username and password are required.")
         return None
 
-    accounts = (
-        [(a, "Super Admin") for a in state.super_admins]
-        + [(a, "Admin") for a in state.admins]
-        + [(a, None) for a in state.users]
-    )
-
-    for account, staff_role in accounts:
+    for account, staff_role in _login_accounts(state):
         if account.get("username", "").lower() != username.lower():
             continue
 
@@ -193,14 +216,7 @@ def login_user(state: AppState) -> Optional[Record]:
             account["password"] = hash_password(password)  # upgrade legacy password
             save_state(state)
 
-        if staff_role:
-            user = dict(account)
-            user["role"] = account.get("role", staff_role)
-            user["status"] = "Approved"
-            user.setdefault("trust_score", 0)
-        else:
-            user = account
-
+        user = _to_session_user(account, staff_role)
         show_success(f"Welcome, {user['username']} ({user['role']})!")
         return user
 

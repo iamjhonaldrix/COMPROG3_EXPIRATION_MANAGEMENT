@@ -1,42 +1,59 @@
-from features.accounts import login_user, register_user
-from features.dashboards import user_dashboard
+from features.accounts import login_user, register_user, user_from_username
+from features.auth_flow import run_session
 from features.products import expiry_guard
 from services.storage import JSONStorage, save_state
-from core.ui import show_error, show_info, show_success
+from services.session import load_session, clear_session
+from core.ui import show_info, show_success, show_login_screen
 
 
-# ============================================================ MAIN ============================================================
 
 def main() -> None:
     state = JSONStorage.load_state()
+    expiry_guard(state)
 
-    while True:
-        expiry_guard(state)
-
-        print("\n" + "=" * 42)
-        print("              ZEROWASTE")
-        print("=" * 42)
-        print("1. Login\n2. Register\n0. Exit")
-        choice = input("Select: ").strip()
-
-        if choice == "1":
-            user = login_user(state)
+    try:
+        # 1. Saved session? Auto-login.
+        username = load_session()
+        if username:
+            user = user_from_username(state, username)
             if user:
-                user_dashboard(user, state)
+                show_info(f"Welcome back, {user['username']} ({user['role']})!")
+                if run_session(user, state):
+                    show_success("All data saved. Exiting the application now.")
+                    return
+            else:
+                clear_session()
 
-        elif choice == "2":
-            user = register_user(state)
-            if user:
-                show_info("You are now logged in. No need to log in again.")
-                user_dashboard(user, state)
+        # 2. No session: the login screen is shown immediately.
+        while True:
+            expiry_guard(state)
+            show_login_screen()
 
-        elif choice == "0":
-            save_state(state)
-            show_success("All data saved successfully. Exiting the application now.")
-            break
+            username = input("Username: ").strip()
 
-        else:
-            show_error("Invalid choice. Enter 1, 2, or 0.")
+            if not username:
+                continue
+
+            if username == "1":
+                user = register_user(state)
+                if user:
+                    show_info("You are now logged in. No need to log in again.")
+            else:
+                user = login_user(state, username)
+
+            if username.lower() == "0":
+                show_success("All data saved. Exiting the application now.")
+                break
+                        
+            if user and run_session(user, state):
+                show_success("All data saved. Exiting the application now.")
+                break
+
+    except (KeyboardInterrupt, EOFError):
+        print()
+
+    finally:
+        save_state(state)
 
 
 if __name__ == "__main__":

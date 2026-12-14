@@ -17,7 +17,7 @@ from core.ui import show_error, show_info
 
 # ============================================================ ROLE DASHBOARDS ============================================================
 
-def user_dashboard(user: Record, state: AppState) -> None:
+def user_dashboard(user: Record, state: AppState) -> str:
     while True:
         username = user["username"]
         role = user["role"]
@@ -94,7 +94,8 @@ def user_dashboard(user: Record, state: AppState) -> None:
                 "4. Review purchase requests\n"
                 "5. Account verification\n"
                 + ("6. Resubmit store application\n" if store.get("status") == "Rejected" else "")
-                + "0. Logout"
+                + "7. Exit (stay logged in)\n"
+                "0. Logout"
             )
             choice = input("Choice: ").strip()
 
@@ -110,9 +111,11 @@ def user_dashboard(user: Record, state: AppState) -> None:
                 verification_menu(user, state)
             elif choice == "6" and store.get("status") == "Rejected":
                 resubmit_store_application(user, state)
+            elif choice == "7":
+                return "exit"
             elif choice == "0":
                 show_info("You have been logged out.")
-                return
+                return "logout"
             else:
                 max_choice = 6 if store.get("status") == "Rejected" else 5
                 show_error(f"Invalid choice. Enter a number from 0 to {max_choice}.")
@@ -123,6 +126,7 @@ def user_dashboard(user: Record, state: AppState) -> None:
                 "2. View purchases/receipts\n"
                 "3. Report product\n"
                 "4. Account verification\n"
+                "5. Exit (stay logged in)\n"
                 "0. Logout"
             )
             choice = input("Choice: ").strip()
@@ -135,9 +139,11 @@ def user_dashboard(user: Record, state: AppState) -> None:
                 create_report(user, state)
             elif choice == "4":
                 verification_menu(user, state)
+            elif choice == "5":
+                return "exit"
             elif choice == "0":
                 show_info("You have been logged out.")
-                return
+                return 
             else:
                 show_error("Invalid choice. Enter a number from 0 to 4.")
 
