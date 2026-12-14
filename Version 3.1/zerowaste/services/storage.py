@@ -46,27 +46,16 @@ class JSONStorage:
     }
 
     @staticmethod
-<<<<<<< HEAD
     def save(filename: str | os.PathLike[str], records: Any) -> None:
         target = Path(filename)
         target.parent.mkdir(parents=True, exist_ok=True)
         with open(target, "w", encoding="utf-8") as file:
-=======
-    def save(filename: str, records: Any) -> None:
-        """Save records using a temporary file before replacing the original."""
-
-        # Write to a temporary file to reduce the risk of incomplete JSON data.
-        temporary = f"{filename}.tmp"
-
-        with open(temporary, "w", encoding="utf-8") as file:
->>>>>>> 888075b55bea219456949a5678de41e1a25b9c2b
             json.dump(records, file, indent=4, ensure_ascii=False)
 
         # Replace the original file after the temporary file is written.
         os.replace(temporary, filename)
 
     @staticmethod
-<<<<<<< HEAD
     def _default_records(filename: str | os.PathLike[str]) -> Records:
         """Fixed default accounts are seeded for the staff files only."""
         path = Path(filename)
@@ -94,58 +83,6 @@ class JSONStorage:
         if not target.exists():
             records = cls._default_records(target)
             cls.save(target, records)
-=======
-    def _default_records(filename: str) -> Records:
-        """Create default staff accounts when their data files are missing."""
-
-        # Seed the default Super Admin account.
-        if filename == SUPER_ADMIN_FILE:
-            return [
-                new_staff_account(
-                    "SA0001",
-                    "superadmin",
-                    "superadmin",
-                    "Super Admin"
-                )
-            ]
-
-        # Seed the default Admin account.
-        if filename == ADMIN_FILE:
-            return [
-                new_staff_account(
-                    "A0001",
-                    "admin",
-                    "admin",
-                    "Admin"
-                )
-            ]
-
-        # Other data collections start empty.
-        return []
-
-    @staticmethod
-    def _backup_corrupted(filename: str) -> str:
-        """Create a backup of an unreadable data file."""
-
-        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        backup = f"{filename}.corrupt_{stamp}.bak"
-
-        try:
-            shutil.copy2(filename, backup)
-            return f"A copy was saved as {backup}."
-
-        except OSError:
-            return "No backup copy could be made."
-
-    @classmethod
-    def load(cls, filename: str) -> Records:
-        """Load a JSON collection or create it when the file is missing."""
-
-        # Create the file with default records if it does not exist.
-        if not os.path.exists(filename):
-            records = cls._default_records(filename)
-            cls.save(filename, records)
->>>>>>> 888075b55bea219456949a5678de41e1a25b9c2b
             return records
 
         try:
@@ -158,7 +95,6 @@ class JSONStorage:
 
             return records
 
-<<<<<<< HEAD
         except (json.JSONDecodeError, ValueError, OSError):
             cls._backup_corrupted(target)
             records = cls._default_records(target)
@@ -168,22 +104,6 @@ class JSONStorage:
     @classmethod
     def load_state(cls) -> AppState:
         Path(DATA_DIR).mkdir(parents=True, exist_ok=True)
-=======
-        except (ValueError, OSError) as error:
-            # Preserve the original file instead of replacing unreadable data.
-            note = cls._backup_corrupted(filename)
-
-            raise DataFileError(
-                f"{os.path.abspath(filename)} could not be read. {note} "
-                "Fix or restore the file, then start the program again."
-            ) from error
-
-    @classmethod
-    def load_state(cls) -> AppState:
-        """Load all application records and prepare the initial app state."""
-
-        # Load each JSON collection into the AppState object.
->>>>>>> 888075b55bea219456949a5678de41e1a25b9c2b
         state = AppState(
             users=cls.load(USERS_FILE),
             admins=cls.load(ADMIN_FILE),
@@ -214,9 +134,5 @@ class JSONStorage:
 
 
 def save_state(state: AppState) -> None:
-<<<<<<< HEAD
-    JSONStorage.save_state(state)
-=======
     """Save all application records through JSONStorage."""
     JSONStorage.save_state(state)
->>>>>>> 888075b55bea219456949a5678de41e1a25b9c2b
