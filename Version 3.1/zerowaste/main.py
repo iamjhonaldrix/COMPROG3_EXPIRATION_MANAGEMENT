@@ -1,15 +1,11 @@
-import os
-import sys
-
-from core.config import APP_DIR, DATA_DIR, USERS_FILE
-from features.accounts import login_user, register_user, username_exists
-from features.dashboards import user_dashboard
+from features.accounts import login_user, register_user, user_from_username
+from features.auth_flow import run_session
 from features.products import expiry_guard
-from services.storage import DataFileError, JSONStorage, save_state
-from core.ui import show_error, show_header, show_info, show_success
+from services.storage import JSONStorage, save_state
+from services.session import load_session, clear_session
+from core.ui import show_info, show_success, show_login_screen
 
 
-# ============================================================ MAIN ============================================================
 
 def open_data_folder() -> bool:
     """Work inside the data folder. Stop if old records have not been moved there."""
@@ -39,37 +35,52 @@ def offer_registration(state) -> None:
 
 
 def main() -> None:
-    if not open_data_folder():
-        sys.exit(1)
+    state = JSONStorage.load_state()
+    expiry_guard(state)
 
     try:
-        state = JSONStorage.load_state()
-    except DataFileError as error:
-        show_error(str(error))
-        sys.exit(1)
-
-    while True:
-        expiry_guard(state)
-
-        show_header("ZEROWASTE LOGIN")
-        print("No account yet? Just press Enter.")
-        print("Type 0 to exit.\n")
-        username = input("Username: ").strip()
-
-        if username == "0":
-            save_state(state)
-            show_success("All data saved successfully. Exiting the application now.")
-            break
-
-        if not username:
-            offer_registration(state)
-        elif not username_exists(state, username):
-            show_info(f"No account named '{username}' was found.")
-            offer_registration(state)
-        else:
-            user = login_user(state, username)
+        # 1. Saved session? Auto-login.
+        username = load_session()
+        if username:
+            user = user_from_username(state, username)
             if user:
-                user_dashboard(user, state)
+                show_info(f"Welcome back, {user['username']} ({user['role']})!")
+                if run_session(user, state):
+                    show_success("All data saved. Exiting the application now.")
+                    return
+            else:
+                clear_session()
+
+        # 2. No session: the login screen is shown immediately.
+        while True:
+            expiry_guard(state)
+            show_login_screen()
+
+            username = input("Username: ").strip()
+
+            if not username:
+                continue
+
+            if username == "1":
+                user = register_user(state)
+                if user:
+                    show_info("You are now logged in. No need to log in again.")
+            else:
+                user = login_user(state, username)
+
+            if username.lower() == "0":
+                show_success("All data saved. Exiting the application now.")
+                break
+                        
+            if user and run_session(user, state):
+                show_success("All data saved. Exiting the application now.")
+                break
+
+    except (KeyboardInterrupt, EOFError):
+        print()
+
+    finally:
+        save_state(state)
 
 
 if __name__ == "__main__":

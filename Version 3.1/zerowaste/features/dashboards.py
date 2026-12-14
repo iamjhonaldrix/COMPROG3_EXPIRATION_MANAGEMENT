@@ -52,11 +52,69 @@ def user_dashboard(user: Record, state: AppState) -> None:
             options = ["Post product", "View my products", "Edit a product", "Review purchase requests",
                        "Update phone number", "Verification documents", "Purchase reports"]
             if store.get("status") == "Rejected":
-                show_info(f"Application feedback: {store.get('rejection_reason', 'No reason provided.')}")
-                options.append("Resubmit store application")
+                show_info(
+                    f"Application feedback: {store.get('rejection_reason', 'No reason provided.')}"
+                )
+            print(
+                "1. Post product\n"
+                "2. View my products\n"
+                "3. Edit a product\n"
+                "4. Review purchase requests\n"
+                "5. Account verification\n"
+                + ("6. Resubmit store application\n" if store.get("status") == "Rejected" else "")
+                + "7. Exit (stay logged in)\n"
+                "0. Logout"
+            )
+            choice = input("Choice: ").strip()
+
+            if choice == "1":
+                post_product(user, state)
+            elif choice == "2":
+                view_my_products(user, state)
+            elif choice == "3":
+                edit_product(user, state)
+            elif choice == "4":
+                review_purchase_requests(user, state)
+            elif choice == "5":
+                verification_menu(user, state)
+            elif choice == "6" and store.get("status") == "Rejected":
+                resubmit_store_application(user, state)
+            elif choice == "7":
+                return "exit"
+            elif choice == "0":
+                show_info("You have been logged out.")
+                return "logout"
+            else:
+                max_choice = 6 if store.get("status") == "Rejected" else 5
+                show_error(f"Invalid choice. Enter a number from 0 to {max_choice}.")
+
         elif role == "Customer":
-            options = ["Browse and request products", "View purchases/receipts", "Report product",
-                       "Update phone number", "Verification documents"]
+            print(
+                "1. Browse and request products\n"
+                "2. View purchases/receipts\n"
+                "3. Report product\n"
+                "4. Account verification\n"
+                "5. Exit (stay logged in)\n"
+                "0. Logout"
+            )
+            choice = input("Choice: ").strip()
+
+            if choice == "1":
+                browse_products(user, state)
+            elif choice == "2":
+                view_my_purchases(user, state.purchases)
+            elif choice == "3":
+                create_report(user, state)
+            elif choice == "4":
+                verification_menu(user, state)
+            elif choice == "5":
+                return "exit"
+            elif choice == "0":
+                show_info("You have been logged out.")
+                return 
+            else:
+                show_error("Invalid choice. Enter a number from 0 to 4.")
+
         else:
             show_error("Unrecognized account role.")
             return

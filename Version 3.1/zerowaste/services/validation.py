@@ -22,7 +22,7 @@ def normalize_phone(raw: str) -> Optional[str]:
 def prompt_phone() -> Optional[str]:
     """Ask until the phone number is valid. Returns None if cancelled."""
     while True:
-        raw = input("Phone number (e.g. 09171234567, 0 to cancel): ").strip()
+        raw = input("Phone number (e.g. Accepts 09XXXXXXXXX, +639XXXXXXXXX, or 639XXXXXXXXX 0 to cancel): ").strip()
         if raw == "0":
             return None
 
