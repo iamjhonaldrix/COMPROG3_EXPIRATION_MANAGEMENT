@@ -1,3 +1,10 @@
+"""
+Show system information and manage Admin accounts.
+
+Admins and the Super Admin can view users and stores.
+Only the Super Admin can open the system dashboard and manage Admin accounts.
+"""
+
 from services.changelog import log_activity
 from core.config import MIN_PASSWORD_LENGTH
 from core.helpers import all_accounts, find_record, next_id, read_number
@@ -10,6 +17,8 @@ from core.ui import show_error, show_header, show_info, show_success
 # ============================================================ SYSTEM MONITORING AND ADMIN MANAGEMENT ============================================================
 
 def view_users_and_stores(state: AppState) -> None:
+    """List all registered users and stores."""
+
     show_header("REGISTERED USERS")
     if not state.users:
         show_info("No users registered yet.")
@@ -34,6 +43,9 @@ def view_users_and_stores(state: AppState) -> None:
 
 
 def system_dashboard(state: AppState) -> None:
+    """Display totals for accounts, stores, products, purchases, and reports."""
+
+    # Count the records that have a matching field value.
     def count(records: Records, field: str, value: str) -> int:
         return sum(1 for r in records if r.get(field) == value)
 
@@ -68,6 +80,8 @@ def system_dashboard(state: AppState) -> None:
 
 
 def manage_admin_accounts(user: Record, state: AppState) -> None:
+    """View, create, activate, or deactivate Admin accounts."""
+
     while True:
         show_header("MANAGE ADMIN ACCOUNTS")
         print("1. View admin accounts\n2. Create admin account\n3. Activate / deactivate admin\n0. Back")
@@ -85,6 +99,7 @@ def manage_admin_accounts(user: Record, state: AppState) -> None:
             if not username:
                 show_error("Username cannot be empty.")
                 continue
+            # Usernames must be unique across all account types.
             if any(a.get("username", "").lower() == username.lower() for a in all_accounts(state)):
                 show_error(f"The username '{username}' is already taken.")
                 continue
@@ -94,6 +109,7 @@ def manage_admin_accounts(user: Record, state: AppState) -> None:
                 show_error(f"Password must be at least {MIN_PASSWORD_LENGTH} characters long.")
                 continue
 
+            # new_staff_account() hashes the password before it is saved.
             account = new_staff_account(
                 next_id(state.admins, "admin_id", "A"), username, password, "Admin"
             )
@@ -119,6 +135,7 @@ def manage_admin_accounts(user: Record, state: AppState) -> None:
                 continue
 
             admin = state.admins[number - 1]
+            # Switch between active and deactivated; the account is not deleted.
             admin["active"] = not admin.get("active", True)
             save_state(state)
             action = "ACTIVATE_ADMIN" if admin["active"] else "DEACTIVATE_ADMIN"

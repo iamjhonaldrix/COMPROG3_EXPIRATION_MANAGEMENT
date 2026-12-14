@@ -3,6 +3,7 @@ __pycache__/
 .venv/
 venv/
 Storage/
+data/
 
 # Login session (per-user, never commit)
 session.json
